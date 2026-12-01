@@ -37,10 +37,10 @@
 
 #define DEF_WLAN_2G_CC		"CN"
 #define DEF_WLAN_5G_CC		"US"
-#define DEF_WLAN_2G_SSID	Newifi3 "_%s"
-#define DEF_WLAN_5G_SSID	Newifi3 "_5G_%s"
-#define DEF_WLAN_2G_GSSID	Newifi3 "_GUEST_%s"
-#define DEF_WLAN_5G_GSSID	Newifi3 "_GUEST_5G_%s"
+#define DEF_WLAN_2G_SSID	"Newifi3_%s"
+#define DEF_WLAN_5G_SSID	"Newifi3_5G_%s"
+#define DEF_WLAN_2G_GSSID	"Newifi3_GUEST_%s"
+#define DEF_WLAN_5G_GSSID	"Newifi3_GUEST_5G_%s"
 #define DEF_WLAN_2G_PSK		"1234567890"
 #define DEF_WLAN_5G_PSK		"1234567890"
 
