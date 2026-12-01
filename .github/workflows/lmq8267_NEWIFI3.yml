@@ -8,13 +8,6 @@ on:
         description: "Build Padavan"
         required: true
         default: "build"
-      busyboxver:
-        type: choice
-        description: 'busybox''s version'
-        options:
-        - 1.24.x
-        - 1.34.1
-        default: '1.34.1'
       padavanbin:
         type: boolean
         description: '是否替换编译文件'
@@ -59,15 +52,18 @@ jobs:
           sudo apt-get -y install unzip libtool-bin curl cmake gperf gawk flex bison nano xxd fakeroot \
           cpio git python3-docutils gettext automake autopoint texinfo build-essential help2man \
           pkg-config zlib1g-dev libgmp3-dev libmpc-dev libmpfr-dev libncurses5-dev libltdl-dev wget
-          
+
+      - name: Install UPX
+        uses: crazy-max/ghaction-upx@v3
+        with:
+          version: v4.2.4
+          install-only: true
+        
       - name: Clone source code
         run: |
           git clone --depth=1 $REPOSITORY_URL $WORK_PATH
           cd /$WORK_PATH/toolchain-mipsel
           sh dl_toolchain.sh
-          #curl -O -L  $TOOLCHAIN_URL
-          #mkdir -p toolchain-3.4.x
-          #tar -xvf mipsel-linux-uclibc.tar.xz -C toolchain-3.4.x
           mkdir -p /opt/images/
 
           ##### 修改内存空间和 storage空间18m
@@ -76,19 +72,11 @@ jobs:
           sed -i 's/size_tmp="24M"/size_tmp="120M"/g' /opt/rt-n56u/trunk/user/scripts/dev_init.sh
           sed -i 's/mtd_part_size=65536/mtd_part_size=18874368/g' /opt/rt-n56u/trunk/user/scripts/mtd_storage.sh
 
-      - name: Set busybox's version to compile
-        run: |
-          cd $WORK_PATH/trunk/user/busybox
-          sed -i "s/SRC_NAME=busybox.*/SRC_NAME=busybox-${{ github.event.inputs.busyboxver }}/g" ./Makefile
-          cd $WORK_PATH/trunk
-          sed -i "s/busybox_id=.*/busybox_id=\"${{ github.event.inputs.busyboxver }}\"/g" ./build_firmware_modify
-
       - name: Recovery Padavan files download from remote
         if: github.event.inputs.padavanbin == 'true'
         run: |
           sudo rm -rf $WORK_PATH/trunk/user/smartdns
           cp -rf Padavan/smartdns $WORK_PATH/trunk/user
-          cp -rf Padavan/busybox-1.24.x $WORK_PATH/trunk/user/busybox
       - name: Recovery asp files download from remote
         if: github.event.inputs.padavanbin == 'true'
         run: |
@@ -240,7 +228,7 @@ jobs:
         
           #启用 USB 支持
           echo "CONFIG_FIRMWARE_ENABLE_USB=y" >> .config
-        
+          
           #通过 Paragon 的 "ufsd" 驱动启用 NTFS 文件系统支持。约 0.4MB
           echo "CONFIG_FIRMWARE_ENABLE_UFSD=y" >> .config
           
@@ -252,16 +240,16 @@ jobs:
         
           #启用 EXT2 文件系统支持。约 0.1MB
           echo "CONFIG_FIRMWARE_ENABLE_EXT2=y" >> .config
-        
+          
           #启用 EXT3 文件系统支持。约 0.2MB
           echo "CONFIG_FIRMWARE_ENABLE_EXT3=y" >> .config
-        
+          
           #启用 EXT4（同时支持 EXT3/EXT2）文件系统支持。约 0.4MB
           echo "CONFIG_FIRMWARE_ENABLE_EXT4=y" >> .config
         
           ##启用 XFS 文件系统支持。约 0.6MB
           echo "CONFIG_FIRMWARE_ENABLE_XFS=n" >> .config 
-
+ 
           ##启用 FUSE（用户空间文件系统）支持。约 0.1MB
           echo "CONFIG_FIRMWARE_ENABLE_FUSE=y" >> .config
 
@@ -282,13 +270,13 @@ jobs:
 
           ##包含 XFRM（IPsec）模块及 iptables 扩展。约 0.2MB
           echo "CONFIG_FIRMWARE_INCLUDE_XFRM=y" >> .config
-
+ 
           ##包含网络 QoS 调度模块。约 0.2MB
           echo "CONFIG_FIRMWARE_INCLUDE_QOS=y" >> .config
 
           ## 包含用于流量整形的 IMQ 模块（会略微降低性能）。约 0.02MB
           echo "CONFIG_FIRMWARE_INCLUDE_IMQ=y" >> .config
- 
+
           ##包含用于流量整形的 IFB 模块。约 0.03MB
           echo "CONFIG_FIRMWARE_INCLUDE_IFB=y" >> .config
 
@@ -306,7 +294,7 @@ jobs:
 
           ##包含 LPR 打印机守护程序。约 0.12MB
           echo "CONFIG_FIRMWARE_INCLUDE_LPRD=y" >> .config
- 
+
           ##包含 USB-over-Ethernet 打印机守护程序。约 0.05MB
           echo "CONFIG_FIRMWARE_INCLUDE_U2EC=y" >> .config
 
@@ -327,7 +315,7 @@ jobs:
 
           ##包含 SMB 和 WINS 服务器的日志功能。约 0.3MB
           echo "CONFIG_FIRMWARE_INCLUDE_SMBD_SYSLOG=n" >> .config
-
+   
           ##包含 FTP 服务器。约 0.2MB
           echo "CONFIG_FIRMWARE_INCLUDE_FTPD=y" >> .config
 
@@ -357,7 +345,7 @@ jobs:
 
           ##包含 StrongSwan。XFRM 模块约 0.2MB，strongswan 约 0.7MB
           echo "CONFIG_FIRMWARE_INCLUDE_SSWAN=n" >> .config
-
+ 
           ##为 openssl 库添加椭圆曲线（EC）支持。约 0.1MB
           echo "CONFIG_FIRMWARE_INCLUDE_OPENSSL_EC=y" >> .config
 
@@ -412,7 +400,7 @@ jobs:
 
           ## 南京校园？
           echo "CONFIG_FIRMWARE_INCLUDE_NJIT_CLIENT=n" >> .config
-
+ 
           ## IPV6中继
           echo "CONFIG_FIRMWARE_INCLUDE_NAPT66=y" >> .config
 
@@ -466,7 +454,7 @@ jobs:
 
           ## MENTOHUST校园认证 已删除 请查看/trunk/user/httpd/common.h
           echo "CONFIG_FIRMWARE_INCLUDE_MENTOHUST=n" >> .config
-
+ 
           ##################################
         
           echo "CONFIG_FIRMWARE_INCLUDE_FRPC=y" >> .config  ## FRPC 客户端 约8k
@@ -476,25 +464,25 @@ jobs:
           echo "CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y" >> .config ## zerotier 约 20k
           echo "CONFIG_FIRMWARE_INCLUDE_ALIDDNS=y" >> .config #阿里DDNS ~20k
           echo "CONFIG_FIRMWARE_INCLUDE_DDNSTO=n" >> .config #ddnsto 约800k  已删除 /trunk/user/httpd/common.h
-          echo "CONFIG_FIRMWARE_INCLUDE_TAILSCALE=n" >> .config #tailscale 约20k
-          echo "CONFIG_FIRMWARE_INCLUDE_NATPIERCE=n" >> .config #皎月连 约20k
-          echo "CONFIG_FIRMWARE_INCLUDE_VNTCLI=n" >> .config #vnt客户端 约80k
-          echo "CONFIG_FIRMWARE_INCLUDE_VNTS=n" >> .config #vnt服务端 约50k
-          echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED=n" >> .config #CF的隧道 约50k
-          echo "CONFIG_FIRMWARE_INCLUDE_LUCKY=n" >> .config #LUCKY 约50k
-          echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARE=n" >> .config #CF-ddns 约50k
-          echo "CONFIG_FIRMWARE_INCLUDE_EASYTIER=n" >> .config #EasyTier 约50k
+          echo "CONFIG_FIRMWARE_INCLUDE_TAILSCALE=y" >> .config #tailscale 约20k
+          echo "CONFIG_FIRMWARE_INCLUDE_NATPIERCE=y" >> .config #皎月连 约20k
+          echo "CONFIG_FIRMWARE_INCLUDE_VNTCLI=y" >> .config #vnt客户端 约80k
+          echo "CONFIG_FIRMWARE_INCLUDE_VNTS=y" >> .config #vnt服务端 约50k
+          echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED=y" >> .config #CF的隧道 约50k
+          echo "CONFIG_FIRMWARE_INCLUDE_LUCKY=y" >> .config #LUCKY 约50k
+          echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARE=y" >> .config #CF-ddns 约50k
+          echo "CONFIG_FIRMWARE_INCLUDE_EASYTIER=y" >> .config #EasyTier 约50k
         
-          echo "CONFIG_FIRMWARE_INCLUDE_ALIST=n" >> .config #ALIST文件列表 约80k
-          echo "CONFIG_FIRMWARE_INCLUDE_WXSEND=n" >> .config #微信推送 约50k
-          echo "CONFIG_FIRMWARE_INCLUDE_UUPLUGIN=n" >> .config #网易UU加速器 约50k
+          echo "CONFIG_FIRMWARE_INCLUDE_ALIST=y" >> .config #ALIST文件列表 约80k
+          echo "CONFIG_FIRMWARE_INCLUDE_WXSEND=y" >> .config #微信推送 约50k
+          echo "CONFIG_FIRMWARE_INCLUDE_UUPLUGIN=y" >> .config #网易UU加速器 约50k
         
           echo "CONFIG_FIRMWARE_INCLUDE_ALDRIVER=n" >> .config #阿里云盘 约50k
           sed -i 's/EVM_RESTART_ALDRIVER/EVM_RESTART_VIRTUALHERE/g' ./user/httpd/common.h
-          echo "CONFIG_FIRMWARE_INCLUDE_VIRTUALHERE=n" >> .config #virtualhere 约30k 后期需要自行下载可执行文件 在trunk/user/virtualhere 
-         
+          echo "CONFIG_FIRMWARE_INCLUDE_VIRTUALHERE=y" >> .config #virtualhere 约30k 后期需要自行下载可执行文件 在trunk/user/virtualhere 
+        
           echo "CONFIG_FIRMWARE_INCLUDE_WYY=n" >> .config #网易云解锁 约80k 已删除 /trunk/user/httpd/common.h
-          echo "CONFIG_FIRMWARE_INCLUDE_BAFA=n" >> .config #巴法云 约90k
+          echo "CONFIG_FIRMWARE_INCLUDE_BAFA=y" >> .config #巴法云 约90k
           echo "CONFIG_FIRMWARE_INCLUDE_CADDY=y" >> .config #在线文件管理服务不占空间(4.0kb左右)
           echo "CONFIG_FIRMWARE_INCLUDE_SMARTDNS=y" >> .config #smartdns
           echo "CONFIG_FIRMWARE_INCLUDE_ADGUARDHOME=y" >> .config #adguardhome不占空间(7.2kb左右)
